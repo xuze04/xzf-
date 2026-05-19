@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>卡牌记忆挑战 | 经典配对游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动/选中文字 */
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1a3c2c 0%, #0e2a1e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', system-ui, -apple-system, 'Press Start 2P', cursive, sans-serif;
+            padding: 20px;
+            margin: 0;
+        }
+
+        /* 游戏主面板 */
+        .game-container {
+            background: rgba(46, 34, 21, 0.6);
+            backdrop-filter: blur(3px);
+            border-radius: 64px 64px 48px 48px;
+            padding: 20px 25px 35px 25px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 215, 150, 0.5);
+        }
+
+        .game-panel {
+            background: #fef7e0;
+            border-radius: 48px;
+            padding: 20px 28px;
+            box-shadow: inset 0 1px 8px rgba(98, 55, 26, 0.2), 0 12px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 标题区 */
+        .game-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 2.3rem;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #f9e0a0, #e6b87e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            font-weight: 800;
+            word-break: keep-all;
+        }
+
+        .sub {
+            color: #b97f44;
+            font-weight: 500;
+            background: #fff2df;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            margin-top: 6px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* 计分板 */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #2e241b;
+            padding: 12px 24px;
+            border-radius: 100px;
+            margin-bottom: 30px;
+            color: #fbe9c3;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .stat {
+            background: #1f1912;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            font-size: 1.2rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            color: #e7c290;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #ffdd99;
+            line-height: 1;
+        }
+
+        /* 卡牌网格 */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(80px, 120px));
+            justify-content: center;
+            gap: 16px 14px;
+            margin-bottom: 30px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            aspect-ratio: 3 / 4;
+            background: radial-gradient(circle at 30% 25%, #fff6e8, #ffe0b5);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 12px 18px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,200,0.8);
+            font-size: 3.5rem;
+            font-weight: 500;
+            transform: scale(1);
+            position: relative;
+            border: 2px solid #ffd58c;
+        }
+
+        /* 卡背花纹 */
+        .card.back {
+            background: repeating-linear-gradient(45deg, #4f3a28, #4f3a28 12px, #664c33 12px, #664c33 24px);
+            border: 2px solid #c9a05e;
+            box-shadow: inset 0 0 0 2px #efcd91, 0 8px 12px rgba(0, 0, 0, 0.3);
+            font-size: 2rem;
+            color: #ebc28e;
+            text-shadow: 2px 2px 0 #3e2a1b;
+        }
+
+        /* 正面样式（翻开或匹配） */
+        .card.front {
+            background: linear-gradient(145deg, #fff2df, #ffefcf);
+            box-shadow: 0 8px 14px rgba(0, 0, 0, 0.2);
+            border: 2px solid #ffcf8a;
+            transform: scale(0.98);
+        }
+
+        /* 匹配成功特殊样式 */
+        .card.matched {
+            background: linear-gradient(145deg, #b5d8b0, #9ccf91);
+            border: 3px solid #ffd966;
+            box-shadow: 0 0 0 2px #f9b81b, 0 6px 12px rgba(0, 0, 0, 0.2);
+            cursor: default;
+            filter: drop-shadow(0 0 4px gold);
+            transform: scale(0.96);
+            color: #3b2a1f;
+        }
+
+        /* 禁用点击效果 */
+        .card.matched {
+            pointer-events: none;
+        }
+
+        /* 卡片悬浮 */
+        .card:active:not(.matched) {
+            transform: scale(0.96);
+            transition: 0.05s;
+        }
+
+        /* 按钮样式 */
+        .reset-btn {
+            display: block;
+            width: 70%;
+            margin: 0 auto;
+            background: #f3b45b;
+            border: none;
+            padding: 14px 0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            font-family: inherit;
+            color: #2d241b;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 7px 0 #8b5a2b;
+            letter-spacing: 2px;
+        }
+
+        .reset-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 4px 0 #8b5a2b;
+        }
+
+        /* 胜利消息 */
+        .victory-message {
+            text-align: center;
+            margin-top: 20px;
+            background: #f5cd94;
+            padding: 10px;
+            border-radius: 60px;
+            font-weight: bold;
+            color: #3d2a18;
+            animation: pulse 0.5s ease;
+            font-size: 1.1rem;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 550px) {
+            .board {
+                grid-template-columns: repeat(4, minmax(70px, 90px));
+                gap: 12px;
+            }
+            .card {
+                font-size: 2.4rem;
+            }
+            .stat-value {
+                font-size: 1.3rem;
+            }
+            .stat-label {
+                font-size: 0.7rem;
+            }
+            h1 {
+                font-size: 1.6rem;
+            }
+            .game-panel {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .board {
+                gap: 8px;
+                grid-template-columns: repeat(4, minmax(65px, 80px));
+            }
+            .card {
+                font-size: 2rem;
+            }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 16px;
+            color: #d6b07a;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-panel">
+        <div class="game-header">
+            <h1>✨ 卡牌记忆挑战 ✨</h1>
+            <div class="sub">配对相同咒语 · 唤醒记忆之力</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-label">🎯 配对</span>
+                <span class="stat-value" id="pairsMatched">0</span>
+                <span class="stat-label"> / 6</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">📖 尝试次数</span>
+                <span class="stat-value" id="attemptCount">0</span>
+            </div>
+        </div>
+
+        <!-- 卡牌网格 -->
+        <div class="board" id="gameBoard"></div>
+
+        <button class="reset-btn" id="resetGameBtn">🔄 重铸卡牌 🔄</button>
+        <div id="victoryMessage" style="min-height: 50px;"></div>
+        <footer>⚡ 翻开两张相同卡牌即可配对 | 考验你的洞察力</footer>
+    </div>
+</div>
+
+<script>
+    // ------------------- 游戏配置 -------------------
+    const CARD_ICONS = [
+        "🐉",  // 龙之印记
+        "🧙",  // 巫师法杖
+        "🐺",  // 狼魂
+        "🦉",  // 智慧猫头鹰
+        "🌙",  // 月之符
+        "✨"   // 星尘魔法
+    ];  // 一共6种，每种出现2次 = 12张卡
+
+    const TOTAL_PAIRS = CARD_ICONS.length;  // = 6
+    const TOTAL_CARDS = TOTAL_PAIRS * 2;     // = 12
+
+    // 游戏状态
+    let cardsData = [];         // 存储卡片对象: { id, type, matched, flipped }
+    let matchCount = 0;         // 已成功配对数量
+    let attempts = 0;           // 尝试次数 (每比较一次+1)
+    let lockBoard = false;      // 是否锁定面板 (动画/等待重置)
+    let firstCardIndex = null;   // 第一张翻开卡片的索引
+    let secondCardIndex = null;   // 第二张翻开卡片的索引
+    let timeoutId = null;        // setTimeout 句柄, 便于重置清理
+    let gameFinished = false;    // 游戏胜利后不再响应点击
+
+    // DOM 元素
+    const boardEl = document.getElementById('gameBoard');
+    const pairsSpan = document.getElementById('pairsMatched');
+    const attemptsSpan = document.getElementById('attemptCount');
+    const resetBtn = document.getElementById('resetGameBtn');
+    const victoryMsgDiv = document.getElementById('victoryMessage');
+
+    // ------------------- 辅助函数 -------------------
+    // 洗牌算法 (Fisher-Yates)
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 初始化 / 重置卡牌数据 (生成并洗牌)
+    function initCardsData() {
+        let deck = [];
+        // 每个图标生成两张卡
+        for (let i = 0; i < TOTAL_PAIRS; i++) {
+            const icon = CARD_ICONS[i];
+            deck.push({ id: Math.random(), type: icon, matched: false, flipped: false });
+            deck.push({ id: Math.random(), type: icon, matched: false, flipped: false });
+        }
+        // 随机打乱顺序
+        deck = shuffleArray(deck);
+        // 添加额外索引方便追踪 (也可以不加, 但保留)
+        return deck;
+    }
+
+    // 更新UI计数器
+    function updateStatsUI() {
+        pairsSpan.innerText = matchCount;
+        attemptsSpan.innerText = attempts;
+    }
+
+    // 清除任何待处理的定时器，避免冲突
+    function clearPendingTimeout() {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
+        }
+    }
+
+    // 重置临时比较状态 (不清除卡片数据，仅清空比较记录并解锁)
+    function resetBoardState(resetFlags = true) {
+        if (resetFlags) {
+            firstCardIndex = null;
+            secondCardIndex = null;
+            lockBoard = false;
+        }
+        // 不清除卡片的 flipped，外部调用注意时机
+    }
+
+    // 两张卡片匹配失败，翻回去
+    function unmatchCards(idxA, idxB) {
+        // 如果在这期间两张卡有一张已经被匹配了 (极端情况防呆) 就不做操作
+        if (cardsData[idxA].matched || cardsData[idxB].matched) {
+            // 理论上已经匹配过的不会进入失败流程，但防御
+            resetBoardState(true);
+            renderBoard();
+            return;
+        }
+        // 将两张卡片的 flipped 改为 false
+        cardsData[idxA].flipped = false;
+        cardsData[idxB].flipped = false;
+        // 清空比较索引并解锁
+        firstCardIndex = null;
+        secondCardIndex = null;
+        lockBoard = false;
+        // 重新渲染
+        renderBoard();
+    }
+
+    // 检查胜利
+    function checkVictory() {
+        if (matchCount === TOTAL_PAIRS && !gameFinished) {
+            gameFinished = true;
+            victoryMsgDiv.innerHTML = '<div class="victory-message">🎉 大获全胜！ 🎉<br>✨ 记忆大师 ✨</div>';
+            // 胜利后禁用点击 (lockBoard不会影响, 但点击事件里会判断gameFinished)
+            renderBoard(); // 确保最终样式
+        } else if (matchCount !== TOTAL_PAIRS && gameFinished) {
+            // 重置时重置胜利标志
+            gameFinished = false;
+            victoryMsgDiv.innerHTML = '';
+        }
+    }
+
+    // 核心处理：尝试配对 (当第二张卡被选中的时候调用)
+    function tryMatch(indexA, indexB) {
+        const cardA = cardsData[indexA];
+        const cardB = cardsData[indexB];
+
+        // 如果任意一张已配对，不应该发生 (防御)
+        if (cardA.matched || cardB.matched) {
+            // 异常情况：重置状态并重新渲染
+            firstCardIndex = null;
+            secondCardIndex = null;
+            lockBoard = false;
+            renderBoard();
+            return;
+        }
+
+        // 增加尝试次数（一次有效比较）
+        attempts++;
+        updateStatsUI();
+
+        // 判断是否匹配
+        if (cardA.type === cardB.type) {
+            // 配对成功
+            cardA.matched = true;
+            cardB.matched = true;
+            // 配对成功后，将flipped改为false（因为配对后不再需要翻开状态，显示为匹配样式）
+            cardA.flipped = false;
+            cardB.flipped = false;
+            matchCount++;
+            updateStatsUI();
+
+            // 清空临时比较索引，解锁面板
+            firstCardIndex = null;
+            secondCardIndex = null;
+            lockBoard = false;
+
+            // 重新渲染面板
+            renderBoard();
+            // 检查是否胜利
+            checkVictory();
+        } else {
+            // 配对失败: 锁定面板并在短暂延迟后翻回
+            lockBoard = true;   // 期间不能点击任何卡片
+            // 延迟800ms后翻回
+            clearPendingTimeout();
+            timeoutId = setTimeout(() => {
+                // 注意: 翻回之前确保这两张卡没有被意外修改(matched状态不变)
+                if (!cardsData[indexA].matched && !cardsData[indexB].matched) {
+                    cardsData[indexA].flipped = false;
+                    cardsData[indexB].flipped = false;
+                }
+                // 重置临时索引和解锁
+                firstCardIndex = null;
+                secondCardIndex = null;
+                lockBoard = false;
+                // 重新渲染
+                renderBoard();
+                // 清除计时器id
+                timeoutId = null;
+                // 额外检查胜利 (一般失败不会胜利，但防御)
+                checkVictory();
+            }, 750);
+            // 为了即时反馈，先渲染锁住的状态（卡片显示正面）
+            renderBoard();
+        }
+    }
+
+    // 处理卡片点击 (事件委托)
+    function onCardClick(event) {
+        // 获取实际卡片div
+        let targetEl = event.target.closest('.card');
+        if (!targetEl) return;
+
+        const indexAttr = targetEl.dataset.index;
+        if (indexAttr === undefined) return;
+        const clickedIndex = parseInt(indexAttr, 10);
+
+        // 游戏胜利后禁止任何点击
+        if (gameFinished) return;
+        // 面板锁定时 (等待动画或配对返回) 不能点击
+        if (lockBoard) return;
+
+        const clickedCard = cardsData[clickedIndex];
+        // 已配对的卡片不能点击
+        if (clickedCard.matched) return;
+
+        // 已经翻开且正在等待配对的卡片不能重复点击 (防止点同一张卡)
+        if (clickedCard.flipped) return;
+
+        // 情况1: 还没有翻开任何卡片 (firstCard 为 null)
+        if (firstCardIndex === null) {
+            // 翻开当前卡片
+            clickedCard.flipped = true;
+            firstCardIndex = clickedIndex;
+            renderBoard();
+            return;
+        }
+
+        // 情况2: 已经有一张翻开，并且当前点击的不是第一张卡 (secondCard 待定)
+        if (firstCardIndex !== null && secondCardIndex === null) {
+            // 避免与第一张是同一张卡
+            if (firstCardIndex === clickedIndex) return;
+
+            // 翻开当前卡片
+            clickedCard.flipped = true;
+            secondCardIndex = clickedIndex;
+            renderBoard();
+
+            // 立即进行配对判定 (注意传入两个索引)
+            tryMatch(firstCardIndex, secondCardIndex);
+            // 注意 tryMatch 可能会异步 (失败时开启定时器) 或同步处理成功配对
+            // 在 tryMatch 内部会重置 firstCardIndex 和 secondCardIndex 或锁
+            return;
+        }
+
+        // 其他情况 (已经有两张等待或者不该点) 什么也不做
+    }
+
+    // ------------------- 渲染网格 (完全基于数据) -------------------
+    function renderBoard() {
+        if (!boardEl) return;
+        // 清空网格
+        boardEl.innerHTML = '';
+        // 遍历 cardsData 构建卡片DOM
+        cardsData.forEach((card, idx) => {
+            const cardDiv = document.createElement('div');
+            cardDiv.classList.add('card');
+            // 设置数据索引
+            cardDiv.setAttribute('data-index', idx);
+
+            // 根据状态决定样式类及内容
+            // 优先级：匹配成功 > 翻开状态 > 背面
+            if (card.matched) {
+                // 匹配成功卡片显示正面图标 + 匹配特殊样式
+                cardDiv.classList.add('front', 'matched');
+                cardDiv.innerText = card.type;
+            } else if (card.flipped) {
+                // 翻开但未匹配
+                cardDiv.classList.add('front');
+                cardDiv.innerText = card.type;
+            } else {
+                // 背面（未翻开，未匹配）
+                cardDiv.classList.add('back');
+                cardDiv.innerText = '?';   // 卡背神秘问号
+            }
+            boardEl.appendChild(cardDiv);
+        });
+    }
+
+    // ---------- 重置整个游戏 ----------
+    function resetGame() {
+        // 清除计时器，避免残留翻转操作
+        clearPendingTimeout();
+        // 重置全局状态变量
+        lockBoard = false;
+        firstCardIndex = null;
+        secondCardIndex = null;
+        matchCount = 0;
+        attempts = 0;
+        gameFinished = false;
+        // 清空胜利消息区域
+        victoryMsgDiv.innerHTML = '';
+
+        // 生成全新卡牌数据
+        cardsData = initCardsData();
+        // 更新计分板
+        updateStatsUI();
+        // 渲染棋盘
+        renderBoard();
+    }
+
+    // ------------------- 游戏初始化 & 事件绑定 -------------------
+    function initGame() {
+        resetGame();  // 直接使用重置逻辑进行初始化
+        // 添加事件监听 (委托)
+        boardEl.addEventListener('click', onCardClick);
+        resetBtn.addEventListener('click', () => {
+            // 重置时如果有未完成的计时器，先清除并确保解锁
+            if (timeoutId) {
+                clearTimeout(timeoutId);
+                timeoutId = null;
+            }
+            lockBoard = false;
+            firstCardIndex = null;
+            secondCardIndex = null;
+            resetGame();
+        });
+    }
+
+    // 启动游戏
+    initGame();
+</script>
+</body>
+</html>
